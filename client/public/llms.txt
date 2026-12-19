@@ -15,3 +15,5 @@ Repo: https://github.com/acoyfellow/coi
 - coi_compile(train, heldout?) -> { winner, candidates }
 - coi_verify(artifact, expectedSha256, revokedDigests?) -> { ok, sha256, bytes }
 - coi_run(artifact, input, expectedSha256?) -> { ok, tokensUsed: 0, label, confidence, abstain }
+- coi_verify_wasm(kernel_b64?, maxBytes?, allowedImports?, maxMemoryPages?, requiredExports?) -> { ok, sizeBytes, imports, exports, violations[{ code, message, location{ offset, hexOffset, section, hexWindow } }] }
+- coi_attest_wasm(candidate?, probes?, maxAbsErr?) -> { ok, kernel: { schema: 'coi.kernel.v2', sha256, size_bytes, oracle_parity, bite_check, ed25519_pubkey_b64, ed25519_sig_b64 } }

@@ -1,5 +1,9 @@
 import { compile, verifyArtifact, runArtifact } from "./domain/index.js";
 import { MCP_TOOLS, handleMcpCall } from "./mcp.js";
+import { verifyKernel, attestKernel } from "./wasm-kernel.js";
+import { emitSdfWasmKernel } from "./targets/wasm-emitter.js";
+
+const SDF_KERNEL_B64 = btoa(String.fromCharCode(...emitSdfWasmKernel()));
 
 const LLMS_TXT = `# coi
 > Compile repetitive LLM calls once, then run them with zero tokens — and fall back to the LLM only when unsure.
@@ -16,7 +20,14 @@ Repo: https://github.com/acoyfellow/coi
 
 ## MCP Endpoint
 POST /mcp (JSON-RPC 2.0: initialize, tools/list, tools/call)
-Tools: coi_compile, coi_verify, coi_run
+Tools: coi_compile, coi_verify, coi_run, coi_verify_wasm, coi_attest_wasm
+
+## Wasm kernel target (v2)
+- POST /api/wasm/verify {kernel_b64?, maxBytes?, allowedImports?, maxMemoryPages?, requiredExports?}
+  Pre-run verifier: structure, WebAssembly.validate, size/import/memory/export budgets; failures map to exact byte offset + section + hex window.
+- POST /api/wasm/attest {candidate?: "sdf"|"planted_fail", probes?: 1..10000, maxAbsErr?}
+  Blind-interleaved attestation vs JS oracle + planted-fail kernel, teeth bite-check, SHA-256 + Ed25519 receipt.
+- Built-in SDF kernel: 236 bytes, 0 imports, 10,000 probes, max abs error 1.19e-7.
 `;
 
 const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#141312"/><circle cx="32" cy="32" r="18" fill="none" stroke="#f38020" stroke-width="5"/><circle cx="32" cy="32" r="6" fill="#f38020"/></svg>`;
@@ -26,7 +37,8 @@ const STATUS_JSON = {
   updatedAt: "2026-12-19",
   proven: [
     "360/360 (100%, 95% CI [0.9894, 1.0]) unseen parity across x86_64 Node, Bun, isolated recipient, and physical $35 ARM64 R36S (60.97 MiB peak RAM, 61.25 C peak SoC).",
-    "Sanitized real Node v22 failure triage: 10/10 tests pass, 87 redactions, zero secrets, isolated disconnected execution, abstain/tamper/revoke/rollback, kilnClean=true."
+    "Sanitized real Node v22 failure triage: 10/10 tests pass, 87 redactions, zero secrets, isolated disconnected execution, abstain/tamper/revoke/rollback, kilnClean=true.",
+    "v2 Wasm SDF kernel: 236 bytes, 0 imports, 10,000 blind-interleaved probes vs JS oracle (max abs error 1.19e-7), planted bug rejected by teeth bite-check, Ed25519-signed receipt."
   ],
   notProvenYet: [
     "99% live recurring token reduction against an approved metered frontier LLM comparator on unseen production traffic.",
@@ -46,7 +58,7 @@ const LANDING_HTML = `<!doctype html>
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
 <title>coi · System 0 for AI agents</title>
-<meta name="description" content="Compile repetitive LLM calls once into <5 KB signed JS artifacts, then run them with zero tokens — falling back to your LLM only when unsure.">
+<meta name="description" content="Compile repetitive LLM calls once into <5 KB signed JS artifacts — or verified <1 KB WebAssembly kernels — then run them with zero tokens, falling back to your LLM only when unsure.">
 <link rel="canonical" href="https://coi.customer0.dev/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
@@ -148,16 +160,20 @@ const LANDING_HTML = `<!doctype html>
   </nav>
 
   <header class="hero">
-    <div class="eyebrow">System 0 · zero containers · zero tokens on repeat</div>
+    <div class="eyebrow">System 0 · v2 · verified Wasm kernels · zero tokens on repeat</div>
     <h1>System 0 for AI agents.</h1>
     <p class="lead">
       <strong>coi</strong> turns repeated classification, routing, and triage traces into a <strong>&lt; 5 KB SHA-256-signed JavaScript artifact</strong>. Run every later call in &lt; 1 ms with 0 tokens — and return <code>{ abstain: true }</code> to fall back to your LLM only when unsure.
+    </p>
+    <p class="lead">
+      <strong>New in v2:</strong> a verified <strong>&lt; 1 KB WebAssembly kernel</strong> target. The built-in SDF kernel is <strong>236 bytes with 0 imports</strong>, checked by a pre-run verifier that maps any fault to its exact byte offset, then attested blind against a JS oracle and a planted bug over <strong>10,000 probes</strong> and sealed with an <strong>Ed25519 receipt</strong>.
     </p>
     <div class="pills">
       <span class="pill">Cloudflare Workers</span>
       <span class="pill">Node &amp; Bun</span>
       <span class="pill">$35 ARM64 Linux</span>
       <span class="pill">MCP /mcp</span>
+      <span class="pill">Wasm kernel · 236 B</span>
     </div>
   </header>
 
@@ -187,6 +203,34 @@ const LANDING_HTML = `<!doctype html>
     </div>
   </div>
 
+  <div class="workbench">
+    <div class="wb-head">
+      <span class="wb-title">VERIFIED WASM KERNEL · /api/wasm/verify · /api/wasm/attest</span>
+      <button class="primary" id="kAttestBtn">Attest kernel (10,000 probes)</button>
+    </div>
+    <div class="wb-grid">
+      <div class="wb-pane">
+        <div class="metrics">
+          <div class="metric"><div class="k">kernel</div><div class="v" id="kSize">236 B</div></div>
+          <div class="metric"><div class="k">imports</div><div class="v good" id="kImports">0</div></div>
+          <div class="metric"><div class="k">probes</div><div class="v" id="kProbes">10,000</div></div>
+          <div class="metric"><div class="k">max abs err</div><div class="v" id="kErr">1.19e-7</div></div>
+          <div class="metric"><div class="k">teeth</div><div class="v" id="kTeeth">bite-check</div></div>
+          <div class="metric"><div class="k">receipt</div><div class="v" id="kSig">Ed25519</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--muted)" id="kNote">A 3D signed-distance kernel <code>sdf(x, y, z, t) -&gt; f32</code>, emitted as raw Wasm bytes with no toolchain. Attestation runs the kernel, the JS oracle, and a planted-bug kernel in shuffled order on this Worker. The planted bug must fail, or the gate is rejected as toothless.</div>
+        <div class="row" style="margin-top:12px">
+          <button id="kVerifyBtn">Pre-run verify</button>
+          <button class="danger" id="kCorruptBtn">Corrupt 1 byte → exact offset</button>
+          <button class="danger" id="kPlantedBtn">Attest planted bug → Reject</button>
+        </div>
+      </div>
+      <div class="wb-pane">
+        <pre id="kOut">Click "Attest kernel" to verify, run 10,000 blind-interleaved probes, and seal an Ed25519 receipt live on this Worker.</pre>
+      </div>
+    </div>
+  </div>
+
   <section>
     <h2>Measured numbers</h2>
     <table>
@@ -195,6 +239,7 @@ const LANDING_HTML = `<!doctype html>
         <tr><td>Cross-runtime unseen parity (Node, Bun, isolated recipient, physical ARM64 R36S)</td><td><strong class="good">360 / 360</strong> (100%, 95% CI [0.989, 1.0])</td></tr>
         <tr><td>Physical $35 ARM64 handheld peak RAM &amp; thermals</td><td><strong>60.97 MiB</strong> (&lt;64 MiB) · <strong>61.25 °C</strong> (&lt;65 °C)</td></tr>
         <tr><td>Tamper / negative / rollback checks</td><td><strong>0</strong> unauthorized · <strong>60 / 60</strong> rejected · <strong>3 / 3</strong> rollbacks</td></tr>
+        <tr><td>v2 Wasm SDF kernel: size, imports, oracle parity over 10,000 blind-interleaved probes</td><td><strong class="good">236 B</strong> · <strong>0</strong> imports · max abs err <strong>1.19e-7</strong> · planted bug rejected · Ed25519-sealed</td></tr>
         <tr><td>Collective 100-agent sharing (4,560 units, 5 seeds, blind-scored)</td><td><strong>20.65×–38.91×</strong> reduction <span class="warn">(honest miss vs 100×)</span></td></tr>
       </tbody>
     </table>
@@ -205,7 +250,7 @@ const LANDING_HTML = `<!doctype html>
     <table>
       <thead><tr><th>system</th><th>what it is</th><th>cost</th></tr></thead>
       <tbody>
-        <tr><td><strong>S0 — coi</strong></td><td>&lt; 5 KB SHA-256-signed JS artifact on Workers, Node, Bun, or $35 ARM64. Abstains cleanly when unsure.</td><td><strong class="good">0 tokens · &lt; 1 ms</strong></td></tr>
+        <tr><td><strong>S0 — coi</strong></td><td>&lt; 5 KB SHA-256-signed JS artifact or verified &lt; 1 KB Wasm kernel on Workers, Node, Bun, or $35 ARM64. Abstains cleanly when unsure.</td><td><strong class="good">0 tokens · &lt; 1 ms</strong></td></tr>
         <tr><td><strong>S1</strong></td><td>Small/fast LLMs, fine-tuned SLMs (e.g. Tinker), neural classifiers</td><td>~1% of frontier</td></tr>
         <tr><td><strong>S2</strong></td><td>Frontier LLMs for novel, ambiguous, or multi-step reasoning</td><td>100% (deliberate)</td></tr>
       </tbody>
@@ -227,7 +272,7 @@ const LANDING_HTML = `<!doctype html>
   <section>
     <h2>Deploy or connect an agent</h2>
     <pre>pi install git:github.com/acoyfellow/coi
-# MCP endpoint: https://coi.customer0.dev/mcp (tools: coi_compile, coi_verify, coi_run)
+# MCP endpoint: https://coi.customer0.dev/mcp (tools: coi_compile, coi_verify, coi_run, coi_verify_wasm, coi_attest_wasm)
 # Deploy your own: git clone https://github.com/acoyfellow/coi && cd coi && npx wrangler deploy</pre>
   </section>
 
@@ -275,6 +320,40 @@ async function runInput(text, tamper=false) {
 document.getElementById('runBtn').onclick = () => runInput(document.getElementById('probe').value, false);
 document.getElementById('oosBtn').onclick = () => { const s = 'HTTP 503 upstream gateway maintenance window'; document.getElementById('probe').value = s; runInput(s, false); };
 document.getElementById('tamperBtn').onclick = () => runInput(document.getElementById('probe').value, true);
+
+const SDF_KERNEL_B64 = "${SDF_KERNEL_B64}";
+const kOut = document.getElementById('kOut');
+async function kPost(path, body) {
+  kOut.textContent = 'Running ' + path + ' …';
+  const res = await fetch(path, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body || {}) });
+  return res.json();
+}
+document.getElementById('kAttestBtn').onclick = async () => {
+  const d = await kPost('/api/wasm/attest', {});
+  if (!d.ok) { kOut.textContent = JSON.stringify(d, null, 2); return; }
+  const k = d.kernel;
+  document.getElementById('kSize').textContent = k.size_bytes + ' B';
+  document.getElementById('kImports').textContent = String(k.imports.length);
+  document.getElementById('kProbes').textContent = k.probes.toLocaleString('en-US');
+  document.getElementById('kErr').textContent = k.oracle_parity.maxAbsErr.toExponential(2);
+  document.getElementById('kTeeth').textContent = k.bite_check.passed ? 'bit ✓' : 'toothless';
+  document.getElementById('kSig').textContent = 'signed ✓';
+  const { bytes_b64, ...claim } = k;
+  kOut.textContent = JSON.stringify(claim, null, 2);
+};
+document.getElementById('kVerifyBtn').onclick = async () => {
+  kOut.textContent = JSON.stringify(await kPost('/api/wasm/verify', {}), null, 2);
+};
+document.getElementById('kCorruptBtn').onclick = async () => {
+  const bin = atob(SDF_KERNEL_B64);
+  const bytes = Array.from(bin, (c) => c.charCodeAt(0));
+  bytes[bytes.length - 2] = 0xff;
+  const d = await kPost('/api/wasm/verify', { kernel_b64: btoa(String.fromCharCode(...bytes)) });
+  kOut.textContent = JSON.stringify({ ok: d.ok, violations: d.violations }, null, 2);
+};
+document.getElementById('kPlantedBtn').onclick = async () => {
+  kOut.textContent = JSON.stringify(await kPost('/api/wasm/attest', { candidate: 'planted_fail' }), null, 2);
+};
 </script>
 </body></html>`;
 
@@ -285,7 +364,10 @@ function jsonRes(data, status = 200) {
   });
 }
 
-export default {
+// ctx.kernels: precompiled WebAssembly.Module objects (see src/worker.js). Without them,
+// kernels are compiled from bytes, which works in Node and Bun but not on Workers.
+export function createWorker(ctx = {}) {
+  return {
   async fetch(request) {
     const url = new URL(request.url);
     const p = url.pathname;
@@ -318,18 +400,28 @@ export default {
       }
       return jsonRes({ ok: true, tokensUsed: 0, ...runArtifact(body.artifact, body.input) });
     }
+    if (p === "/api/wasm/verify" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const out = verifyKernel(body || {});
+      return jsonRes(out, out.ok ? 200 : 422);
+    }
+    if (p === "/api/wasm/attest" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const out = await attestKernel(body || {}, ctx);
+      return jsonRes(out, out.ok ? 200 : 422);
+    }
     if (p === "/mcp" && request.method === "POST") {
       const rpc = await request.json();
       const id = rpc.id ?? null;
       try {
         if (rpc.method === "initialize") {
-          return jsonRes({ jsonrpc: "2.0", id, result: { protocolVersion: "2024-11-05", serverInfo: { name: "coi", version: "0.1.0" }, capabilities: { tools: {} } } });
+          return jsonRes({ jsonrpc: "2.0", id, result: { protocolVersion: "2024-11-05", serverInfo: { name: "coi", version: "0.2.0" }, capabilities: { tools: {} } } });
         }
         if (rpc.method === "tools/list") {
           return jsonRes({ jsonrpc: "2.0", id, result: { tools: MCP_TOOLS } });
         }
         if (rpc.method === "tools/call") {
-          const out = await handleMcpCall(rpc.params?.name, rpc.params?.arguments || {});
+          const out = await handleMcpCall(rpc.params?.name, rpc.params?.arguments || {}, ctx);
           return jsonRes({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(out) }] } });
         }
         return jsonRes({ jsonrpc: "2.0", id, error: { code: -32601, message: `Method not found: ${rpc.method}` } }, 404);
@@ -339,4 +431,7 @@ export default {
     }
     return new Response("Not Found", { status: 404 });
   }
-};
+  };
+}
+
+export default createWorker();

@@ -24,7 +24,7 @@ test("MCP JSON-RPC initialize, tools/list, and tools/call work end-to-end", asyn
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" })
   }));
   const listBody = await listRes.json();
-  assert.deepEqual(listBody.result.tools.map((t) => t.name), ["coi_compile", "coi_verify", "coi_run"]);
+  assert.deepEqual(listBody.result.tools.map((t) => t.name), ["coi_compile", "coi_verify", "coi_run", "coi_verify_wasm", "coi_attest_wasm"]);
 
   const compRes = await worker.fetch(new Request("https://coi.customer0.dev/mcp", {
     method: "POST",

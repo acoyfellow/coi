@@ -11,6 +11,11 @@
       "id": "sanitized-real-triage",
       "claim": "Compiles competing candidates on sanitized real Node v22 failure logs with 87 redactions, zero secrets, isolated disconnected execution, tamper rejection, abstain, revoke, and rollback (10/10 tests exit 0, kilnClean=true).",
       "receipt": "8fd7468340422fdbe9ae3ffa819d39888f678743a9e23919bd97afdb30d7b0c9"
+    },
+    {
+      "id": "wasm-kernel-v2",
+      "claim": "Built-in Wasm SDF kernel: 236 bytes, 0 imports, 10,000 blind-interleaved probes vs JS f32 oracle with max abs error 1.19e-7, planted-fail kernel rejected by teeth bite-check (0.30 error), Ed25519-signed coi.kernel.v2 receipt. Verified under node --test, bun test, and local workerd (precompiled modules).",
+      "receipt": "test/coi-v2.test.mjs"
     }
   ],
   "notProvenYet": [
