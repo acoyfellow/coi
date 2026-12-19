@@ -1,5 +1,5 @@
 # coi
-> Compile repetitive LLM calls once, then run them with zero tokens — and fall back to the LLM only when unsure.
+> System 0 (S0) for AI agents: compile repetitive LLM calls once into <5 KB signed JS artifacts (0 tokens, <1 ms), handing off to S1/S2 only on abstain.
 
 Site: https://coi.customer0.dev
 Repo: https://github.com/acoyfellow/coi

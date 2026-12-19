@@ -1,6 +1,10 @@
 # coi
 
-**Compile repetitive LLM calls once, then run them with zero tokens.**
+**System 0 for AI agents.** Compile repetitive LLM calls once, then run them with zero tokens — handing off to S1/S2 only when unsure.
+
+- **S0 (`coi`):** `< 5 KB` SHA-256-signed JS artifact (`0 tokens`, `< 1 ms`, Workers / Node / Bun / $35 ARM64)
+- **S1:** Small/fast LLMs, fine-tuned SLMs, neural classifiers
+- **S2:** Frontier LLMs
 
 Open source. **You deploy it to your own Cloudflare account.** It is not a hosted service.  
 Site: https://coi.customer0.dev

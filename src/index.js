@@ -45,7 +45,7 @@ const LANDING_HTML = `<!doctype html>
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
-<title>coi: compile repetitive LLM calls once</title>
+<title>coi · System 0 for AI agents</title>
 <meta name="description" content="Compile repetitive LLM calls once into <5 KB signed JS artifacts, then run them with zero tokens — falling back to your LLM only when unsure.">
 <link rel="canonical" href="https://coi.customer0.dev/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -148,8 +148,8 @@ const LANDING_HTML = `<!doctype html>
   </nav>
 
   <header class="hero">
-    <div class="eyebrow">self-hosted · zero containers · zero tokens on repeat</div>
-    <h1>Compile repetitive LLM calls once.</h1>
+    <div class="eyebrow">System 0 · zero containers · zero tokens on repeat</div>
+    <h1>System 0 for AI agents.</h1>
     <p class="lead">
       <strong>coi</strong> turns repeated classification, routing, and triage traces into a <strong>&lt; 5 KB SHA-256-signed JavaScript artifact</strong>. Run every later call in &lt; 1 ms with 0 tokens — and return <code>{ abstain: true }</code> to fall back to your LLM only when unsure.
     </p>
@@ -196,6 +196,18 @@ const LANDING_HTML = `<!doctype html>
         <tr><td>Physical $35 ARM64 handheld peak RAM &amp; thermals</td><td><strong>60.97 MiB</strong> (&lt;64 MiB) · <strong>61.25 °C</strong> (&lt;65 °C)</td></tr>
         <tr><td>Tamper / negative / rollback checks</td><td><strong>0</strong> unauthorized · <strong>60 / 60</strong> rejected · <strong>3 / 3</strong> rollbacks</td></tr>
         <tr><td>Collective 100-agent sharing (4,560 units, 5 seeds, blind-scored)</td><td><strong>20.65×–38.91×</strong> reduction <span class="warn">(honest miss vs 100×)</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>System 0, System 1, System 2</h2>
+    <table>
+      <thead><tr><th>system</th><th>what it is</th><th>cost</th></tr></thead>
+      <tbody>
+        <tr><td><strong>S0 — coi</strong></td><td>&lt; 5 KB SHA-256-signed JS artifact on Workers, Node, Bun, or $35 ARM64. Abstains cleanly when unsure.</td><td><strong class="good">0 tokens · &lt; 1 ms</strong></td></tr>
+        <tr><td><strong>S1</strong></td><td>Small/fast LLMs, fine-tuned SLMs (e.g. Tinker), neural classifiers</td><td>~1% of frontier</td></tr>
+        <tr><td><strong>S2</strong></td><td>Frontier LLMs for novel, ambiguous, or multi-step reasoning</td><td>100% (deliberate)</td></tr>
       </tbody>
     </table>
   </section>
