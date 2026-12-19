@@ -1,0 +1,17 @@
+# coi
+> Compile repetitive LLM calls once, then run them with zero tokens — and fall back to the LLM only when unsure.
+
+Site: https://coi.customer0.dev
+Repo: https://github.com/acoyfellow/coi
+
+## Stack
+- accrete: zero container-seconds for coding tools
+- amber: durable pause/resume for agent-written JS
+- assay: parallel airgapped grading
+- baro: sub-1KB neural edge backpressure
+- coi: zero token-seconds for repetitive LLM calls
+
+## MCP Tools
+- coi_compile(train, heldout?) -> { winner, candidates }
+- coi_verify(artifact, expectedSha256, revokedDigests?) -> { ok, sha256, bytes }
+- coi_run(artifact, input, expectedSha256?) -> { ok, tokensUsed: 0, label, confidence, abstain }

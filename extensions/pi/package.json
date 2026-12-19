@@ -1,0 +1,7 @@
+{
+  "name": "coi-pi-extension",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "index.js",
+  "description": "Pi extension for coi: compile repetitive LLM calls into signed zero-token artifacts."
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "coi.status.v1",
+  "updatedAt": "2026-12-19",
+  "proven": [
+    {
+      "id": "cross-runtime-parity",
+      "claim": "Identical SHA-256 artifact executes offline with 360/360 (100%, 95% CI [0.9894, 1.0]) unseen parity across x86_64 Node, x86_64 Bun, isolated Recipient B, and physical ARM64 R36S handheld (60.97 MiB peak RAM, 61.25 C peak SoC).",
+      "receipt": "704c8b96"
+    },
+    {
+      "id": "sanitized-real-triage",
+      "claim": "Compiles competing candidates on sanitized real Node v22 failure logs with 87 redactions, zero secrets, isolated disconnected execution, tamper rejection, abstain, revoke, and rollback (10/10 tests exit 0, kilnClean=true).",
+      "receipt": "8fd7468340422fdbe9ae3ffa819d39888f678743a9e23919bd97afdb30d7b0c9"
+    }
+  ],
+  "notProvenYet": [
+    "99% live recurring token reduction against an approved metered frontier LLM comparator on unseen production traffic.",
+    "Calibrated physical joules-per-decision measurement (requires inline USB hardware power meter)."
+  ],
+  "whatTurnedOutWrong": [
+    "In 100-agent sharing (4,560 units, 5 seeds), dissemination and version-refit overhead capped cold/aggregate duplicate-cost reduction at 20.65x-38.91x rather than 100x (honest miss), and blind local override adaptation scored 0.000 (S1 disqualified; receipts ee52bbf0 / eddc6857).",
+    "Hashing raw JSON.stringify transport bytes instead of sorted-key canonical JSON caused 6/6 false tamper denials in early integration; transport and canonical digests must always be verified independently."
+  ]
+}

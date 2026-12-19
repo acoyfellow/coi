@@ -1,0 +1,17 @@
+{
+  "name": "coi",
+  "version": "0.1.0",
+  "description": "Compile repetitive LLM calls once, then run them with zero tokens — and fall back to the LLM only when unsure.",
+  "type": "module",
+  "exports": {
+    ".": "./src/domain/index.js"
+  },
+  "bin": {
+    "coi": "./bin/coi.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "verify": "bash proof/gate.sh"
+  },
+  "license": "MIT"
+}
